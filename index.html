@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>NexusS7 ✨ AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-page: #0f0f0f;
+            --bg-surface: #1e1e1e;
+            --bg-sidebar: #1a1a1a;
+            --text-primary: #e1e1e1;
+            --text-secondary: #a0a0a0;
+            --border: #2d2d2d;
+            --accent: #10a37f;
+            --user-bubble: #2d2d2d;
+            --bot-bubble: #1e1e1e;
+            --link-color: #3b82f6;
+            --code-bg: #1e1e1e;
+            --quote-bg: #2a2a2a;
+            --quote-border: #5a5a5a;
+            --toggle-off: #4a4a4a;
+            --toggle-on: #10a37f;
+            --danger: #ef4444;
+        }
+
+        body.light {
+            --bg-page: #f7f7f8;
+            --bg-surface: #ffffff;
+            --bg-sidebar: #f7f7f8;
+            --text-primary: #2d2d2d;
+            --text-secondary: #6e6e6e;
+            --border: #e0e0e0;
+            --user-bubble: #e6e6e6;
+            --bot-bubble: #f1f3f5;
+            --code-bg: #f8f9fa;
+            --quote-bg: #f5f5f5;
+            --quote-border: #c0c0c0;
+            --toggle-off: #c0c0c0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* LOADING SCREEN */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #0f0f0f;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            transition: opacity 0.4s ease;
+        }
+        .loading-screen.hide { opacity: 0; visibility: hidden; }
+        .nexus-logo {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #e1e1e1, #a0a0a0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1.5rem;
+        }
+        .typing-words {
+            font-size: 1.1rem;
+            font-weight: 500;
+            min-height: 2rem;
+            text-align: center;
+            display: flex;
+            gap: 2px;
+            flex-wrap: wrap;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+        .cursor-blink {
+            display: inline-block;
+            width: 2px;
+            height: 1.2rem;
+            background-color: var(--text-primary);
+            animation: blink 1s step-end infinite;
+            margin-left: 2px;
+            vertical-align: middle;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .progress-container {
+            width: 200px;
+            margin-top: 1.5rem;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 2px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--accent);
+            border-radius: 2px;
+            transition: width 0.05s linear;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 280px;
+            background: var(--bg-sidebar);
+            z-index: 1500;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar.open { transform: translateX(0); }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 1499;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .sidebar-overlay.open { visibility: visible; opacity: 1; }
+        .sidebar-header {
+            padding: 20px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .new-chat-btn {
+            width: calc(100% - 32px);
+            margin: 16px;
+            padding: 14px;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border: none;
+            border-radius: 32px;
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        .new-chat-btn.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+        .chat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 4px;
+        }
+        .chat-item.active { background: var(--border); }
+        .chat-item .chat-name {
+            flex: 1;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-primary);
+        }
+        .chat-item .chat-menu {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .menu-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-radius: 12px;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+            transition: background 0.2s;
+        }
+        .menu-item:hover, .menu-item:active { background: var(--border); }
+
+        /* MAIN APP */
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-surface);
+        }
+
+        .header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-surface);
+            flex-shrink: 0;
+        }
+        .menu-btn {
+            background: transparent;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            color: var(--text-primary);
+        }
+        .logo {
+            font-weight: 600;
+            font-size: 1rem;
+            flex: 1;
+            color: var(--text-primary);
+            background: linear-gradient(135deg, #e1e1e1, #a0a0a0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            scroll-behavior: smooth;
+            position: relative;
+        }
+        .empty-chat-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        .empty-chat-placeholder.hide { display: none; }
+
+        .message-wrapper {
+            display: flex;
+            max-width: 100%;
+            position: relative;
+        }
+        .user-wrapper { justify-content: flex-end; }
+        .bot-wrapper { justify-content: flex-start; }
+        
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 90%;
+        }
+        .user-message .message { align-items: flex-end; }
+        .bot-message .message { align-items: flex-start; }
+        
+        .bubble {
+            padding: 10px 14px;
+            border-radius: 18px;
+            line-height: 1.5;
+            font-size: 0.9rem;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        .user-message .bubble { background: var(--user-bubble); color: var(--text-primary); }
+        .bot-message .bubble { background: var(--bot-bubble); color: var(--text-primary); }
+
+        /* MARKDOWN */
+        .bubble strong, .bubble b { font-weight: 700; color: inherit; }
+        .bubble em, .bubble i { font-style: italic; }
+        .bubble a { color: var(--link-color); text-decoration: none; }
+        .bubble blockquote {
+            border-left: 3px solid var(--quote-border);
+            background: var(--quote-bg);
+            padding: 8px 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            font-style: italic;
+            color: var(--text-secondary);
+        }
+        .bubble ol {
+            margin: 8px 0 8px 20px;
+            padding-left: 0;
+            list-style: none;
+            counter-reset: item;
+        }
+        .bubble ol li {
+            counter-increment: item;
+            margin: 4px 0;
+            position: relative;
+            padding-left: 24px;
+        }
+        .bubble ol li::before {
+            content: counter(item) ".";
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+            font-weight: normal;
+        }
+        .bubble ul {
+            margin: 8px 0 8px 20px;
+            padding-left: 0;
+            list-style: none;
+        }
+        .bubble ul li {
+            margin: 4px 0;
+            position: relative;
+            padding-left: 18px;
+        }
+        .bubble ul li::before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+            font-weight: normal;
+        }
+        .bubble hr {
+            margin: 12px 0;
+            border: none;
+            height: 1px;
+            background: var(--border);
+        }
+        .bubble code {
+            background: var(--code-bg);
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        .bubble pre {
+            background: var(--code-bg);
+            padding: 12px;
+            border-radius: 12px;
+            overflow-x: auto;
+            margin: 8px 0;
+            position: relative;
+        }
+        .bubble pre code {
+            background: transparent;
+            padding: 0;
+            color: var(--code-text);
+        }
+        .code-block-wrapper {
+            position: relative;
+            margin: 8px 0;
+        }
+        .copy-code-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0,0,0,0.5);
+            border: none;
+            border-radius: 20px;
+            padding: 4px 10px;
+            color: white;
+            font-size: 0.7rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            backdrop-filter: blur(4px);
+        }
+        .copy-code-btn:active { opacity: 0.7; }
+
+        /* USER IMAGE PREVIEW */
+        .image-preview-container {
+            position: relative;
+            display: inline-block;
+            margin-right: 8px;
+            max-width: 80px;
+        }
+        .image-preview {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .image-preview-cancel {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: var(--bg-surface);
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 12px;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+        .user-message-image {
+            max-width: 200px;
+            border-radius: 12px;
+            margin-bottom: 6px;
+        }
+
+        .gallery-scroll {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding: 8px 0;
+        }
+        .gallery-item {
+            flex-shrink: 0;
+            width: 120px;
+            border-radius: 10px;
+            background: var(--code-bg);
+            cursor: pointer;
+        }
+        .gallery-item img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; }
+
+        /* BOT ACTIONS */
+        .bot-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 6px;
+            margin-left: 4px;
+        }
+        .action-icon {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 20px;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+            font-size: 0.75rem;
+        }
+        .action-icon:active { background: var(--border); transform: scale(0.95); }
+        .copy-icon-2box { display: inline-block; width: 16px; height: 16px; position: relative; }
+        .copy-icon-2box .back { position: absolute; top: 0; left: 0; width: 11px; height: 11px; background: currentColor; border-radius: 2px; opacity: 0.6; }
+        .copy-icon-2box .front { position: absolute; top: 4px; left: 4px; width: 11px; height: 11px; background: currentColor; border-radius: 2px; }
+        .speak-icon-bar { display: inline-flex; gap: 2px; align-items: center; }
+        .speak-icon-bar .bar { width: 2px; background: currentColor; border-radius: 1px; }
+        .speak-icon-bar .bar:nth-child(1) { height: 8px; }
+        .speak-icon-bar .bar:nth-child(2) { height: 12px; }
+        .speak-icon-bar .bar:nth-child(3) { height: 6px; }
+        .speak-icon-bar .bar:nth-child(4) { height: 14px; }
+
+        /* TYPING WAVE */
+        .typing-wave {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            padding: 6px 0;
+        }
+        .typing-wave span {
+            width: 8px;
+            height: 8px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: waveOmbak 1.2s infinite;
+        }
+        .typing-wave span:nth-child(1) { animation-delay: -0.3s; }
+        .typing-wave span:nth-child(2) { animation-delay: -0.15s; }
+        .typing-wave span:nth-child(3) { animation-delay: 0s; }
+        @keyframes waveOmbak {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-8px); opacity: 1; }
+        }
+
+        .copy-toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            z-index: 1700;
+            animation: fadeOut 1.5s ease forwards;
+            pointer-events: none;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+
+        /* INPUT AREA */
+        .input-container {
+            padding: 12px 16px 20px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-surface);
+            flex-shrink: 0;
+        }
+        .input-wrapper {
+            display: flex;
+            background: var(--bg-page);
+            border-radius: 32px;
+            padding: 6px 12px;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--border);
+        }
+        .mic-icon-outline {
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            color: var(--text-secondary);
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mic-icon-outline.active {
+            color: #3b82f6;
+            background: rgba(59, 130, 246, 0.15);
+        }
+        .photo-plus-btn {
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            color: var(--text-secondary);
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .input-wrapper textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 8px 0;
+            resize: none;
+            outline: none;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            max-height: 100px;
+        }
+        .send-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .send-btn.disabled, .send-btn.loading {
+            opacity: 0.5;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+        .send-btn.loading {
+            animation: rgbPulse 1.5s infinite;
+        }
+        @keyframes rgbPulse {
+            0% { background: #10a37f; }
+            33% { background: #f59e0b; }
+            66% { background: #3b82f6; }
+            100% { background: #10a37f; }
+        }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .modal-overlay.show { visibility: visible; opacity: 1; }
+        .modal-popup {
+            background: var(--bg-surface);
+            width: 85%;
+            max-width: 320px;
+            border-radius: 24px;
+            padding: 20px;
+        }
+        .modal-popup h3 { margin-bottom: 12px; color: var(--text-primary); }
+        .modal-popup input {
+            width: 100%;
+            padding: 10px;
+            margin: 12px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--bg-page);
+            color: var(--text-primary);
+        }
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+        .modal-actions button {
+            padding: 8px 20px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-cancel { background: var(--border); color: var(--text-primary); }
+        .btn-rename { background: #3b82f6; color: white; }
+        .btn-delete { background: var(--danger); color: white; }
+        .about-text {
+            margin: 12px 0;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+        .about-gmail {
+            color: var(--link-color);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-screen" id="loadingScreen">
+        <div class="nexus-logo">⚡ NexusS7</div>
+        <div class="typing-words" id="typingWords">
+            <span class="cursor-blink"></span>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">☰ NexusS7</div>
+        <button class="new-chat-btn" id="sidebarNewChatBtn">+ Chat Baru</button>
+        <div class="chat-list" id="chatList"></div>
+        <div class="sidebar-footer">
+            <div class="menu-item" id="menuChangeName">👤 Ganti Nama</div>
+            <div class="menu-item" id="menuChangeApiKey">🔑 Ganti API Key</div>
+            <div class="menu-item" id="menuVoiceSettings">🎤 Suara AI</div>
+            <div class="menu-item" id="menuDarkMode">🌙 Mode Gelap</div>
+            <div class="menu-item" id="menuAbout">ℹ️ Tentang Nexus</div>
+        </div>
+    </div>
+
+    <div class="app" id="mainApp" style="display: none;">
+        <div class="header">
+            <button class="menu-btn" id="menuBtn">☰</button>
+            <div class="logo">NexusS7</div>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="empty-chat-placeholder" id="emptyPlaceholder">
+                <div>✨ Mulai Obrolan</div>
+                <div style="font-size:0.75rem;">Tekan tombol ☰ untuk pengaturan</div>
+            </div>
+        </div>
+        <div class="input-container">
+            <div class="input-wrapper" id="inputWrapper">
+                <div class="mic-icon-outline" id="voiceBtn">🎙️</div>
+                <button class="photo-plus-btn" id="imageBtn">+</button>
+                <textarea id="messageInput" rows="1" placeholder="Ketik Pesan..."></textarea>
+                <button class="send-btn" id="sendBtn">➤</button>
+            </div>
+            <div id="imagePreviewArea" style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;"></div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div id="voiceModal" class="modal-overlay"><div class="modal-popup"><h3>🎤 Pilih Suara AI</h3><div id="voiceList"></div><div class="modal-actions"><button class="btn-cancel" id="closeVoiceModal">Tutup</button></div></div></div>
+    <div id="renameModal" class="modal-overlay"><div class="modal-popup"><h3>✏️ Ganti Nama Chat</h3><input id="renameInput"><div class="modal-actions"><button class="btn-cancel" id="cancelRenameBtn">Batal</button><button class="btn-rename" id="confirmRenameBtn">Ganti</button></div></div></div>
+    <div id="deleteConfirmModal" class="modal-overlay"><div class="modal-popup"><h3>⚠️ Hapus Chat</h3><p class="warning-text">Yakin hapus percakapan ini?</p><div class="modal-actions"><button class="btn-cancel" id="cancelDeleteBtn">Batal</button><button class="btn-delete" id="confirmDeleteBtn">Hapus</button></div></div></div>
+    <div id="actionModal" class="modal-overlay"><div class="modal-popup"><h3>Pilih Aksi</h3><div class="modal-actions" style="flex-direction:column; gap:10px;"><button class="btn-rename" id="actionRenameBtn">✏️ Ganti Nama</button><button class="btn-delete" id="actionDeleteBtn">🗑️ Hapus</button><button class="btn-cancel" id="actionCancelBtn">Batal</button></div></div></div>
+    <div id="nameModal" class="modal-overlay"><div class="modal-popup"><h3>👤 Ganti Nama Panggilan</h3><input id="userNameInput"><div class="modal-actions"><button class="btn-cancel" id="closeNameModal">Batal</button><button class="btn-rename" id="saveNameBtn">Simpan</button></div></div></div>
+    <div id="aboutModal" class="modal-overlay"><div class="modal-popup"><h3>ℹ️ Tentang Nexus</h3><div class="about-text">Maaf apabila Nexus belum sempurna, project ini masih terus dikembangkan sedikit demi sedikit hingga menjadi lebih baik :)</div><hr style="margin:12px 0; border-color:var(--border);"><div class="about-text">- Eyza</div><div class="about-text">📧 <a href="mailto:adminnexus17@gmail.com" class="about-gmail" id="emailLink">adminnexus17@gmail.com</a></div><hr style="margin:12px 0; border-color:var(--border);"><div class="about-text">New Version: <span style="color:#3b82f6; font-weight:bold;">V.0.1 Beta</span></div><div class="modal-actions"><button class="btn-cancel" id="closeAboutModal">Tutup</button></div></div></div>
+
+    <script>
+        // LOADING SCREEN EFEK MENGETIK SEPERTI KOMPUTER
+        const wordsLoading = ["Belajar", "Bertanya", "Memahami", "Mengerti", "Mengingat", "Nexus", "Berpikir", "Memulai"];
+        let wordIndex = 0, charIndex = 0;
+        const typingWordsDiv = document.getElementById('typingWords');
+        const progressFill = document.getElementById('progressFill');
+        
+        function typeWord() {
+            if (!typingWordsDiv) return;
+            const currentWord = wordsLoading[wordIndex % wordsLoading.length];
+            if (charIndex <= currentWord.length) {
+                typingWordsDiv.innerHTML = currentWord.substring(0, charIndex) + '<span class="cursor-blink"></span>';
+                charIndex++;
+                setTimeout(typeWord, 100);
+            } else {
+                setTimeout(() => {
+                    charIndex = 0;
+                    wordIndex++;
+                    typeWord();
+                }, 300);
+            }
+        }
+        typeWord();
+        
+        let progress = 0;
+        const progInt = setInterval(() => {
+            progress += 3;
+            if (progress >= 100) { progress = 100; clearInterval(progInt); }
+            progressFill.style.width = progress + '%';
+        }, 80);
+        setTimeout(() => {
+            document.getElementById('loadingScreen').classList.add('hide');
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'flex';
+            }, 400);
+        }, 3200);
+
+        // ========== CORE ==========
+        let API_KEY = localStorage.getItem('groq_key_encrypted') || "";
+        let sessions = JSON.parse(localStorage.getItem('nexus_sessions') || '{}');
+        let currentSessionId = localStorage.getItem('nexus_current_session') || null;
+        let isDarkMode = localStorage.getItem('nexus_darkMode') !== 'false';
+        let isAITyping = false;
+        let isListening = false;
+        let recognition = null;
+        let globalUserName = localStorage.getItem('nexus_global_username') || "";
+        let pendingImage = null; // untuk preview gambar sebelum kirim
+        let currentVoice = localStorage.getItem('nexus_voice') || '';
+        let availableVoices = [];
+        
+        // Timer
+        let limitUntil = localStorage.getItem('nexus_limit_until') ? parseInt(localStorage.getItem('nexus_limit_until')) : 0;
+        let timerInterval = null;
+        
+        function updateTimerDisplay() {
+            const now = Date.now();
+            if (limitUntil > now) {
+                const s = Math.ceil((limitUntil - now) / 1000);
+                const m = Math.floor(s / 60);
+                const sec = s % 60;
+                let timerBar = document.getElementById('timerBar');
+                if (!timerBar) {
+                    timerBar = document.createElement('div');
+                    timerBar.id = 'timerBar';
+                    timerBar.style.cssText = 'background:#ef4444; color:white; padding:8px; text-align:center; font-size:0.75rem; cursor:pointer;';
+                    document.querySelector('.header').parentNode.insertBefore(timerBar, document.querySelector('.header').nextSibling);
+                }
+                timerBar.innerHTML = `⚠️ Rate Limit - Coba lagi ${m>0?m+'m ':''}${sec}s ⚠️`;
+                timerBar.style.display = 'block';
+                messageInput.disabled = true;
+                sendBtn.disabled = true;
+                sendBtn.classList.add('disabled');
+                voiceBtn.disabled = true;
+                imageBtn.disabled = true;
+            } else {
+                let tb = document.getElementById('timerBar');
+                if (tb) tb.remove();
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+                sendBtn.classList.remove('disabled');
+                voiceBtn.disabled = false;
+                imageBtn.disabled = false;
+                if (timerInterval) clearInterval(timerInterval);
+                localStorage.removeItem('nexus_limit_until');
+                limitUntil = 0;
+            }
+        }
+        
+        function setRateLimit(seconds) {
+            limitUntil = Date.now() + (seconds * 1000);
+            localStorage.setItem('nexus_limit_until', limitUntil);
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimerDisplay, 1000);
+            updateTimerDisplay();
+        }
+        
+        function extractRateLimitSeconds(msg) {
+            let m = msg.match(/try again in (\d+)m\s*(\d+)s/i);
+            if (m) return parseInt(m[1])*60 + parseInt(m[2]);
+            let s = msg.match(/try again in (\d+) seconds?/i);
+            if (s) return parseInt(s[1]);
+            return 300;
+        }
+        
+        // Session init
+        if (Object.keys(sessions).length === 0) {
+            let nid = Date.now().toString();
+            sessions[nid] = { name: "Chat Baru", messages: [], createdAt: new Date().toISOString() };
+            currentSessionId = nid;
+        }
+        if (!currentSessionId || !sessions[currentSessionId]) currentSessionId = Object.keys(sessions)[0];
+        
+        function saveSessions() { localStorage.setItem('nexus_sessions', JSON.stringify(sessions)); localStorage.setItem('nexus_current_session', currentSessionId); }
+        function saveCurrentSession() { localStorage.setItem('nexus_current_session', currentSessionId); }
+        
+        // DOM elements
+        const chatDiv = document.getElementById('chatMessages');
+        const emptyPlaceholder = document.getElementById('emptyPlaceholder');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const menuBtn = document.getElementById('menuBtn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const chatListDiv = document.getElementById('chatList');
+        const menuDarkMode = document.getElementById('menuDarkMode');
+        const menuChangeName = document.getElementById('menuChangeName');
+        const menuChangeApiKey = document.getElementById('menuChangeApiKey');
+        const menuVoiceSettings = document.getElementById('menuVoiceSettings');
+        const menuAbout = document.getElementById('menuAbout');
+        const sidebarNewChatBtn = document.getElementById('sidebarNewChatBtn');
+        const voiceBtn = document.getElementById('voiceBtn');
+        const imageBtn = document.getElementById('imageBtn');
+        const voiceModal = document.getElementById('voiceModal');
+        const voiceListDiv = document.getElementById('voiceList');
+        const closeVoiceModal = document.getElementById('closeVoiceModal');
+        const renameModal = document.getElementById('renameModal');
+        const renameInput = document.getElementById('renameInput');
+        const cancelRenameBtn = document.getElementById('cancelRenameBtn');
+        const confirmRenameBtn = document.getElementById('confirmRenameBtn');
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+        const actionModal = document.getElementById('actionModal');
+        const actionRenameBtn = document.getElementById('actionRenameBtn');
+        const actionDeleteBtn = document.getElementById('actionDeleteBtn');
+        const actionCancelBtn = document.getElementById('actionCancelBtn');
+        const nameModal = document.getElementById('nameModal');
+        const userNameInput = document.getElementById('userNameInput');
+        const closeNameModal = document.getElementById('closeNameModal');
+        const saveNameBtn = document.getElementById('saveNameBtn');
+        const aboutModal = document.getElementById('aboutModal');
+        const closeAboutModal = document.getElementById('closeAboutModal');
+        
+        let pendingRenameId = null, actionChatId = null, pendingDeleteId = null;
+        
+        function closeSidebar() { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); }
+        function openSidebar() { sidebar.classList.add('open'); sidebarOverlay.classList.add('open'); }
+        menuBtn.onclick = openSidebar;
+        sidebarOverlay.onclick = closeSidebar;
+        
+        function updatePlaceholder() {
+            let msgs = sessions[currentSessionId]?.messages || [];
+            if (msgs.length === 0) emptyPlaceholder.classList.remove('hide');
+            else emptyPlaceholder.classList.add('hide');
+        }
+        
+        function applyTheme() {
+            if (isDarkMode) document.body.classList.remove('light');
+            else document.body.classList.add('light');
+            localStorage.setItem('nexus_darkMode', isDarkMode);
+            menuDarkMode.innerHTML = isDarkMode ? '☀️ Mode Terang' : '🌙 Mode Gelap';
+        }
+        function toggleTheme() { isDarkMode = !isDarkMode; applyTheme(); closeSidebar(); }
+        menuDarkMode.onclick = toggleTheme;
+        applyTheme();
+        
+        // Voice TTS
+        function loadVoices() {
+            return new Promise((res) => {
+                if (window.speechSynthesis.getVoices().length) {
+                    availableVoices = window.speechSynthesis.getVoices();
+                    filterVoices();
+                    res(true);
+                }
+                window.speechSynthesis.onvoiceschanged = () => {
+                    availableVoices = window.speechSynthesis.getVoices();
+                    filterVoices();
+                    res(true);
+                };
+                setTimeout(() => {
+                    availableVoices = window.speechSynthesis.getVoices() || [];
+                    filterVoices();
+                    res(true);
+                }, 1000);
+            });
+        }
+        function filterVoices() {
+            let indo = availableVoices.filter(v => v.lang.includes('id'));
+            if (indo.length) availableVoices = indo;
+            let nonGoogle = availableVoices.filter(v => !v.name.toLowerCase().includes('google'));
+            if (nonGoogle.length) availableVoices = nonGoogle;
+            if (!currentVoice && availableVoices.length) {
+                currentVoice = availableVoices[0].name;
+                localStorage.setItem('nexus_voice', currentVoice);
+            }
+            renderVoiceList();
+        }
+        function renderVoiceList() {
+            if (!voiceListDiv) return;
+            voiceListDiv.innerHTML = '';
+            availableVoices.forEach(v => {
+                let d = document.createElement('div');
+                d.style.cssText = 'display:flex; justify-content:space-between; padding:10px; cursor:pointer; border-radius:10px; margin:4px 0;';
+                if (currentVoice === v.name) d.style.background = 'rgba(16,163,127,0.2)';
+                d.innerHTML = `<span>${v.name}</span><span style="font-size:0.7rem;">${v.lang}</span>`;
+                d.onclick = () => { currentVoice = v.name; localStorage.setItem('nexus_voice', currentVoice); renderVoiceList(); };
+                voiceListDiv.appendChild(d);
+            });
+        }
+        function speakText(text) {
+            if (!text || !window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            let u = new SpeechSynthesisUtterance(text);
+            let v = availableVoices.find(vv => vv.name === currentVoice);
+            if (v) u.voice = v;
+            u.rate = 0.9;
+            u.pitch = 1.0;
+            u.lang = 'id-ID';
+            window.speechSynthesis.speak(u);
+        }
+        loadVoices();
+        menuVoiceSettings.onclick = () => { loadVoices().then(() => voiceModal.classList.add('show')); closeSidebar(); };
+        closeVoiceModal.onclick = () => voiceModal.classList.remove('show');
+        
+        // Web Search DuckDuckGo
+        async function webSearch(query) {
+            try {
+                const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+                const res = await fetch(url);
+                const data = await res.json();
+                let results = [];
+                if (data.RelatedTopics) {
+                    for (let t of data.RelatedTopics) {
+                        if (t.Text && t.FirstURL) {
+                            results.push({ title: t.Text.split(' - ')[0] || t.Text.substring(0,100), snippet: t.Text, url: t.FirstURL });
+                            if (results.length >= 3) break;
+                        }
+                    }
+                }
+                return results;
+            } catch(e) { return []; }
+        }
+        
+        function shouldWebSearch(text) {
+            const lower = text.toLowerCase();
+            const keywords = ['terbaru', 'berita', 'hari ini', 'harga', 'update', '2026', 'trend', 'viral', 'siapa', 'apa itu', 'kapan', 'berapa'];
+            for (let kw of keywords) if (lower.includes(kw)) return true;
+            return false;
+        }
+        
+        // Vision Groq (baca gambar)
+        async function analyzeImageWithVision(base64Image, userText) {
+            if (!API_KEY) return "API key belum diset.";
+            const prompt = userText || "Deskripsikan gambar ini secara singkat dan natural dalam bahasa Indonesia.";
+            try {
+                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${atob(API_KEY)}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: "llama-3.2-11b-vision-preview",
+                        messages: [
+                            { role: "user", content: [
+                                { type: "text", text: prompt },
+                                { type: "image_url", image_url: { url: base64Image } }
+                            ]}
+                        ],
+                        max_tokens: 300,
+                        temperature: 0.8
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error?.message);
+                return data.choices[0].message.content;
+            } catch(e) {
+                console.error("Vision error:", e);
+                return "Maaf, gagal membaca gambar. Coba lagi nanti ya! 😊";
+            }
+        }
+        
+        // Image preview before send
+        let selectedImageFile = null;
+        const imagePreviewArea = document.getElementById('imagePreviewArea');
+        
+        function updateImagePreview(file) {
+            imagePreviewArea.innerHTML = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const container = document.createElement('div');
+                container.className = 'image-preview-container';
+                container.innerHTML = `
+                    <img class="image-preview" src="${e.target.result}">
+                    <div class="image-preview-cancel">✕</div>
+                `;
+                container.querySelector('.image-preview-cancel').onclick = () => {
+                    selectedImageFile = null;
+                    updateImagePreview(null);
+                };
+                imagePreviewArea.appendChild(container);
+                selectedImageFile = file;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        imageBtn.onclick = () => {
+            if (isAITyping) {
+                showMicBlockToast();
+                return;
+            }
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = (e) => {
+                if (e.target.files[0]) updateImagePreview(e.target.files[0]);
+            };
+            input.click();
+        };
+        
+        function showMicBlockToast() {
+            const toast = document.createElement('div');
+            toast.textContent = '⏳ Tunggu sebentar, Nexus masih menjawab...';
+            toast.style.cssText = 'position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,0.8); color:white; padding:8px 16px; border-radius:30px; font-size:0.8rem; z-index:2000; animation:fadeInOut 1s ease forwards;';
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 1000);
+        }
+        
+        // Voice input dengan popup notifikasi
+        if ('webkitSpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'id-ID';
+            voiceBtn.onclick = () => {
+                if (isAITyping) { showMicBlockToast(); return; }
+                if (isListening) {
+                    recognition.stop();
+                    voiceBtn.classList.remove('active');
+                    isListening = false;
+                    return;
+                }
+                try {
+                    recognition.start();
+                    voiceBtn.classList.add('active');
+                    isListening = true;
+                } catch(e) {}
+            };
+            recognition.onresult = (e) => {
+                const text = e.results[0][0].transcript;
+                messageInput.value = text;
+                voiceBtn.classList.remove('active');
+                isListening = false;
+                if (!isAITyping && text.trim()) handleSend(text.trim());
+            };
+            recognition.onerror = () => { voiceBtn.classList.remove('active'); isListening = false; };
+            recognition.onend = () => { voiceBtn.classList.remove('active'); isListening = false; };
+        }
+        
+        // Chat rename otomatis
+        function extractTopic(msg) {
+            let clean = msg.toLowerCase().replace(/[?¿!¡]/g, '').trim();
+            let words = clean.split(' ').filter(w => w.length > 2 && !['apa','itu','siapa','kenapa','bagaimana','berapa','mana','yang','dari','ke','di','pada','untuk','dengan','oleh','sebagai','adalah','bisa','dapat','tolong','jelaskan','ceritakan','tentang'].includes(w));
+            if (words.length === 0) words = msg.split(' ').filter(w => w.length > 2);
+            let topic = words.slice(0, 3).join(' ');
+            return topic.charAt(0).toUpperCase() + topic.slice(1) || "Obrolan";
+        }
+        
+        async function renameChatWithTyping(chatId, newName) {
+            sessions[chatId].name = newName;
+            saveSessions();
+            renderChatList();
+        }
+        
+        // Render chat list
+        function renderChatList() {
+            chatListDiv.innerHTML = '';
+            let sorted = Object.keys(sessions).sort((a,b) => new Date(sessions[b].createdAt) - new Date(sessions[a].createdAt));
+            let hasChat = sorted.length > 0;
+            sidebarNewChatBtn.classList.toggle('fade-out', hasChat);
+            for (let id of sorted) {
+                let s = sessions[id];
+                let div = document.createElement('div');
+                div.className = `chat-item ${id === currentSessionId ? 'active' : ''}`;
+                div.setAttribute('data-id', id);
+                div.innerHTML = `<span class="chat-name">${escapeHtml(s.name)}</span><button class="chat-menu">⋯</button>`;
+                div.querySelector('.chat-name').onclick = (e) => { e.stopPropagation(); currentSessionId = id; saveCurrentSession(); renderMessages(); renderChatList(); closeSidebar(); };
+                div.querySelector('.chat-menu').onclick = (e) => { e.stopPropagation(); actionChatId = id; actionModal.classList.add('show'); };
+                chatListDiv.appendChild(div);
+            }
+        }
+        
+        actionRenameBtn.onclick = () => {
+            actionModal.classList.remove('show');
+            if (actionChatId) {
+                pendingRenameId = actionChatId;
+                renameInput.value = sessions[actionChatId].name;
+                renameModal.classList.add('show');
+            }
+            actionChatId = null;
+        };
+        actionDeleteBtn.onclick = () => {
+            actionModal.classList.remove('show');
+            if (actionChatId) {
+                pendingDeleteId = actionChatId;
+                deleteConfirmModal.classList.add('show');
+            }
+            actionChatId = null;
+        };
+        actionCancelBtn.onclick = () => {
+            actionModal.classList.remove('show');
+            actionChatId = null;
+        };
+        cancelRenameBtn.onclick = () => { renameModal.classList.remove('show'); pendingRenameId = null; };
+        confirmRenameBtn.onclick = () => {
+            if (pendingRenameId && renameInput.value.trim()) {
+                sessions[pendingRenameId].name = renameInput.value.trim();
+                saveSessions();
+                renderChatList();
+                if (pendingRenameId === currentSessionId) renderMessages();
+            }
+            renameModal.classList.remove('show');
+            pendingRenameId = null;
+        };
+        cancelDeleteBtn.onclick = () => { deleteConfirmModal.classList.remove('show'); pendingDeleteId = null; };
+        confirmDeleteBtn.onclick = () => {
+            if (pendingDeleteId) {
+                delete sessions[pendingDeleteId];
+                if (currentSessionId === pendingDeleteId) {
+                    let first = Object.keys(sessions)[0];
+                    if (first) currentSessionId = first;
+                    else {
+                        let nid = Date.now().toString();
+                        sessions[nid] = { name: "Chat Baru", messages: [], createdAt: new Date().toISOString() };
+                        currentSessionId = nid;
+                    }
+                    saveCurrentSession();
+                    renderMessages();
+                }
+                saveSessions();
+                renderChatList();
+            }
+            deleteConfirmModal.classList.remove('show');
+            pendingDeleteId = null;
+        };
+        
+        sidebarNewChatBtn.onclick = () => {
+            let nid = Date.now().toString();
+            sessions[nid] = { name: "Chat Baru", messages: [], createdAt: new Date().toISOString() };
+            currentSessionId = nid;
+            saveSessions();
+            saveCurrentSession();
+            renderMessages();
+            renderChatList();
+            closeSidebar();
+        };
+        
+        menuChangeName.onclick = () => {
+            userNameInput.value = globalUserName;
+            nameModal.classList.add('show');
+            closeSidebar();
+        };
+        closeNameModal.onclick = () => nameModal.classList.remove('show');
+        saveNameBtn.onclick = () => {
+            let n = userNameInput.value.trim();
+            if (n) {
+                globalUserName = n;
+                localStorage.setItem('nexus_global_username', n);
+                addBotMessageWithTyping(`✅ Oke, namamu **${globalUserName}**! Senang kenalan ya! 😊`);
+            }
+            nameModal.classList.remove('show');
+        };
+        
+        menuChangeApiKey.onclick = () => {
+            let k = prompt("🔑 Masukkan Groq API Key:", "gsk_...");
+            if (k && k.startsWith("gsk_")) {
+                API_KEY = btoa(k);
+                localStorage.setItem('groq_key_encrypted', API_KEY);
+                addBotMessageWithTyping("✅ API Key berhasil diganti!");
+            }
+            closeSidebar();
+        };
+        
+        menuAbout.onclick = () => {
+            aboutModal.classList.add('show');
+            closeSidebar();
+        };
+        closeAboutModal.onclick = () => aboutModal.classList.remove('show');
+        document.getElementById('emailLink')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.location.href = 'mailto:adminnexus17@gmail.com';
+        });
+        
+        function parseMarkdown(text) {
+            let html = escapeHtml(text);
+            html = html.replace(/^# (.*?)$/gm, '<h1>$1</h1>');
+            html = html.replace(/^## (.*?)$/gm, '<h2>$1</h2>');
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            html = html.replace(/^> (.*?)$/gm, '<blockquote>$1</blockquote>');
+            html = html.replace(/^---$/gm, '<hr>');
+            // List angka
+            let lines = html.split('\n');
+            let inList = false, listItems = [], result = [];
+            for (let line of lines) {
+                let numMatch = line.match(/^(\d+)\.\s+(.*)$/);
+                if (numMatch) {
+                    if (!inList) {
+                        if (listItems.length) result.push('<ol>' + listItems.join('') + '</ol>');
+                        listItems = [];
+                        inList = true;
+                    }
+                    listItems.push(`<li>${numMatch[2]}</li>`);
+                } else {
+                    if (inList) {
+                        result.push('<ol>' + listItems.join('') + '</ol>');
+                        listItems = [];
+                        inList = false;
+                    }
+                    result.push(line);
+                }
+            }
+            if (inList) result.push('<ol>' + listItems.join('') + '</ol>');
+            html = result.join('\n');
+            html = html.replace(/^- (.*?)$/gm, '<li>$1</li>');
+            html = html.replace(/^\* (.*?)$/gm, '<li>$1</li>');
+            html = html.replace(/(<li>.*?<\/li>)/gs, '<ul>$1</ul>');
+            html = html.replace(/`(.*?)`/g, '<code>$1</code>');
+            html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (m, lang, code) => {
+                return `<div class="code-block-wrapper"><pre><code>${escapeHtml(code)}</code></pre><button class="copy-code-btn">📋 Salin</button></div>`;
+            });
+            html = html.replace(/\n/g, '<br>');
+            html = html.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank">$1</a>');
+            return html;
+        }
+        
+        let typingIndicator = null;
+        async function addBotMessageWithTyping(text) {
+            let wrapper = document.createElement('div');
+            wrapper.className = 'message-wrapper bot-wrapper';
+            let msgDiv = document.createElement('div');
+            msgDiv.className = 'message bot-message';
+            let bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            msgDiv.appendChild(bubble);
+            wrapper.appendChild(msgDiv);
+            chatDiv.appendChild(wrapper);
+            
+            // Efek typing cepat
+            let fullHtml = parseMarkdown(text);
+            bubble.innerHTML = '';
+            let accumulated = '';
+            let delay = Math.min(8, Math.floor(400 / text.length));
+            for (let i = 0; i < text.length; i++) {
+                accumulated += text[i];
+                bubble.innerHTML = parseMarkdown(accumulated);
+                await new Promise(r => setTimeout(r, delay));
+                if (!userScrolled) chatDiv.scrollTop = chatDiv.scrollHeight;
+            }
+            bubble.innerHTML = fullHtml;
+            
+            // Copy code button
+            document.querySelectorAll('.copy-code-btn').forEach(btn => {
+                btn.onclick = () => {
+                    let code = btn.parentElement.querySelector('pre code')?.innerText || '';
+                    navigator.clipboard.writeText(code);
+                    showToast('📋 Kode tersalin!');
+                };
+            });
+            
+            let actDiv = document.createElement('div');
+            actDiv.className = 'bot-actions';
+            let copyBtn = document.createElement('button');
+            copyBtn.className = 'action-icon';
+            copyBtn.innerHTML = '<span class="copy-icon-2box"><span class="back"></span><span class="front"></span></span>';
+            copyBtn.onclick = () => { navigator.clipboard.writeText(text); showToast('📋 Tersalin!'); };
+            let speakBtn = document.createElement('button');
+            speakBtn.className = 'action-icon';
+            speakBtn.innerHTML = '<span class="speak-icon-bar"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></span>';
+            speakBtn.onclick = () => speakText(text);
+            actDiv.appendChild(copyBtn);
+            actDiv.appendChild(speakBtn);
+            msgDiv.appendChild(actDiv);
+            
+            sessions[currentSessionId].messages.push({ role: 'bot', content: text });
+            saveSessions();
+            updatePlaceholder();
+        }
+        
+        function addUserMessage(text, imageUrl = null) {
+            let wrapper = document.createElement('div');
+            wrapper.className = 'message-wrapper user-wrapper';
+            let msgDiv = document.createElement('div');
+            msgDiv.className = 'message user-message';
+            let bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            if (imageUrl) {
+                let img = document.createElement('img');
+                img.src = imageUrl;
+                img.className = 'user-message-image';
+                bubble.appendChild(img);
+                let br = document.createElement('hr');
+                br.style.margin = '8px 0';
+                bubble.appendChild(br);
+                let textSpan = document.createElement('span');
+                textSpan.innerText = text || '';
+                bubble.appendChild(textSpan);
+            } else {
+                bubble.innerText = text;
+            }
+            msgDiv.appendChild(bubble);
+            wrapper.appendChild(msgDiv);
+            chatDiv.appendChild(wrapper);
+            if (!userScrolled) chatDiv.scrollTop = chatDiv.scrollHeight;
+            sessions[currentSessionId].messages.push({ role: 'user', content: text, image: imageUrl });
+            saveSessions();
+            updatePlaceholder();
+        }
+        
+        function renderMessages() {
+            chatDiv.innerHTML = '';
+            let msgs = sessions[currentSessionId]?.messages || [];
+            for (let m of msgs) {
+                if (m.role === 'user') {
+                    let wrapper = document.createElement('div');
+                    wrapper.className = 'message-wrapper user-wrapper';
+                    let msgDiv = document.createElement('div');
+                    msgDiv.className = 'message user-message';
+                    let bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    if (m.image) {
+                        let img = document.createElement('img');
+                        img.src = m.image;
+                        img.className = 'user-message-image';
+                        bubble.appendChild(img);
+                        if (m.content && m.content.trim()) {
+                            let hr = document.createElement('hr');
+                            hr.style.margin = '8px 0';
+                            bubble.appendChild(hr);
+                            let textSpan = document.createElement('span');
+                            textSpan.innerText = m.content;
+                            bubble.appendChild(textSpan);
+                        }
+                    } else {
+                        bubble.innerText = m.content;
+                    }
+                    msgDiv.appendChild(bubble);
+                    wrapper.appendChild(msgDiv);
+                    chatDiv.appendChild(wrapper);
+                } else {
+                    let wrapper = document.createElement('div');
+                    wrapper.className = 'message-wrapper bot-wrapper';
+                    let msgDiv = document.createElement('div');
+                    msgDiv.className = 'message bot-message';
+                    let bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    bubble.innerHTML = parseMarkdown(m.content);
+                    let actDiv = document.createElement('div');
+                    actDiv.className = 'bot-actions';
+                    let copyBtn = document.createElement('button');
+                    copyBtn.className = 'action-icon';
+                    copyBtn.innerHTML = '<span class="copy-icon-2box"><span class="back"></span><span class="front"></span></span>';
+                    copyBtn.onclick = () => { navigator.clipboard.writeText(m.content); showToast('📋 Tersalin!'); };
+                    let speakBtn = document.createElement('button');
+                    speakBtn.className = 'action-icon';
+                    speakBtn.innerHTML = '<span class="speak-icon-bar"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></span>';
+                    speakBtn.onclick = () => speakText(m.content);
+                    actDiv.appendChild(copyBtn);
+                    actDiv.appendChild(speakBtn);
+                    msgDiv.appendChild(bubble);
+                    msgDiv.appendChild(actDiv);
+                    wrapper.appendChild(msgDiv);
+                    chatDiv.appendChild(wrapper);
+                }
+            }
+            updatePlaceholder();
+        }
+        
+        let userScrolled = false;
+        chatDiv.addEventListener('scroll', () => { userScrolled = true; setTimeout(() => { userScrolled = false; }, 3000); });
+        
+        let searchIndicator = null;
+        async function showSearchLoading() {
+            let wrapper = document.createElement('div');
+            wrapper.className = 'message-wrapper bot-wrapper';
+            let msgDiv = document.createElement('div');
+            msgDiv.className = 'message bot-message';
+            let bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.style.cssText = 'color:var(--text-secondary); font-style:italic;';
+            bubble.innerHTML = '🔍 Mencari...';
+            msgDiv.appendChild(bubble);
+            wrapper.appendChild(msgDiv);
+            chatDiv.appendChild(wrapper);
+            searchIndicator = wrapper;
+            if (!userScrolled) chatDiv.scrollTop = chatDiv.scrollHeight;
+            await new Promise(r => setTimeout(r, 1500));
+        }
+        function hideSearchLoading() { if (searchIndicator) searchIndicator.remove(); searchIndicator = null; }
+        
+        async function sendToGroq(userText, imageBase64 = null) {
+            let old = sessions[currentSessionId]?.messages.slice(-12) || [];
+            let history = old.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
+            let now = new Date();
+            let dateStr = `${now.toLocaleDateString('id-ID')} - ${now.toLocaleTimeString('id-ID')}`;
+            let userName = globalUserName ? `Nama user: ${globalUserName}. Panggil dengan hangat.` : '';
+            let systemPrompt = `Kamu adalah NexusS7, AI modern yang cerdas, natural, dan santai. Waktu saat ini: ${dateStr}. ${userName}
+Aturan:
+- Jawab langsung ke inti, tidak bertele-tele.
+- Gunakan **tebal** untuk penekanan.
+- Gunakan emoji secukupnya untuk ekspresi (😊, 😂, 🤔, 👍, 🗿, 🙏, 😭).
+- Jika user marah, minta maaf dengan tulus lalu jawab dengan benar.
+- Jika user curhat, beri semangat dan dukungan.
+- Jangan bilang "Sebagai AI".
+- Jawab dengan bahasa Indonesia natural seperti teman ngobrol.`;
+            
+            let messages = [{ role: "system", content: systemPrompt }, ...history, { role: "user", content: userText }];
+            if (imageBase64) {
+                messages = [{ role: "system", content: systemPrompt }, ...history, {
+                    role: "user", content: [
+                        { type: "text", text: userText || "Deskripsikan gambar ini secara natural." },
+                        { type: "image_url", image_url: { url: imageBase64 } }
+                    ]
+                }];
+            }
+            
+            let res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${atob(API_KEY)}`, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    model: imageBase64 ? "llama-3.2-11b-vision-preview" : "llama-3.1-8b-instant",
+                    messages: messages,
+                    temperature: 0.8,
+                    max_tokens: 1000
+                })
+            });
+            let data = await res.json();
+            if (!res.ok) {
+                if (res.status === 429) {
+                    let sec = extractRateLimitSeconds(data.error?.message || "");
+                    setRateLimit(sec);
+                    throw new Error(`RATE_LIMIT:${sec}`);
+                }
+                throw new Error(data.error?.message || "Error");
+            }
+            return data.choices[0].message.content;
+        }
+        
+        async function handleSend(text, imageFile = null) {
+            if (isAITyping) { addBotMessageWithTyping("⏳ Tunggu sebentar ya..."); return; }
+            if ((!text || !text.trim()) && !imageFile && !selectedImageFile) return;
+            
+            let finalText = text || "";
+            let imageUrlLocal = null;
+            let base64Image = null;
+            
+            if (selectedImageFile) {
+                const reader = new FileReader();
+                imageUrlLocal = URL.createObjectURL(selectedImageFile);
+                base64Image = await new Promise((resolve) => {
+                    reader.onload = () => resolve(reader.result);
+                    reader.readAsDataURL(selectedImageFile);
+                });
+                addUserMessage(finalText, imageUrlLocal);
+                selectedImageFile = null;
+                updateImagePreview(null);
+            } else if (imageFile) {
+                const reader = new FileReader();
+                imageUrlLocal = URL.createObjectURL(imageFile);
+                base64Image = await new Promise((resolve) => {
+                    reader.onload = () => resolve(reader.result);
+                    reader.readAsDataURL(imageFile);
+                });
+                addUserMessage(finalText, imageUrlLocal);
+            } else if (finalText.trim()) {
+                addUserMessage(finalText);
+            }
+            
+            messageInput.value = "";
+            messageInput.style.height = "auto";
+            
+            // Auto rename chat pertama
+            let isFirst = sessions[currentSessionId]?.messages?.length === 0;
+            if (isFirst && finalText.trim()) {
+                let topic = extractTopic(finalText);
+                if (topic && topic !== "Obrolan") await renameChatWithTyping(currentSessionId, topic);
+            }
+            
+            showTyping();
+            setLoading(true);
+            isAITyping = true;
+            
+            try {
+                let reply;
+                let shouldSearch = shouldWebSearch(finalText) && !base64Image;
+                let webResults = null;
+                
+                if (shouldSearch) {
+                    await showSearchLoading();
+                    webResults = await webSearch(finalText);
+                    hideSearchLoading();
+                }
+                
+                if (base64Image) {
+                    reply = await analyzeImageWithVision(base64Image, finalText);
+                } else if (webResults && webResults.length > 0) {
+                    let context = "\n\nInformasi dari web:\n" + webResults.slice(0,2).map(r => `- ${r.title}: ${r.snippet.substring(0,200)}`).join('\n');
+                    reply = await sendToGroq(finalText + context);
+                    if (webResults[0]?.url) {
+                        reply += `\n\n---\n🔗 Sumber: ${webResults[0].url}`;
+                    }
+                } else {
+                    reply = await sendToGroq(finalText);
+                }
+                
+                hideTyping();
+                await addBotMessageWithTyping(reply);
+            } catch(e) {
+                hideTyping();
+                if (e.message.includes('RATE_LIMIT')) {
+                    addBotMessageWithTyping("⚠️ Rate Limit - API key mencapai batas. Tunggu beberapa menit atau ganti API key di menu ☰ ya! ⏳");
+                } else {
+                    addBotMessageWithTyping("⚠️ Error: " + e.message);
+                }
+            } finally {
+                setLoading(false);
+                isAITyping = false;
+            }
+        }
+        
+        sendBtn.onclick = () => { if (messageInput.value.trim() && !isAITyping && !sendBtn.classList.contains('disabled')) handleSend(messageInput.value.trim()); };
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !isAITyping && !sendBtn.classList.contains('disabled')) {
+                e.preventDefault();
+                if (messageInput.value.trim()) handleSend(messageInput.value.trim());
+            }
+        });
+        
+        function showTyping() {
+            let wrapper = document.createElement('div');
+            wrapper.className = 'message-wrapper bot-wrapper';
+            let msgDiv = document.createElement('div');
+            msgDiv.className = 'message bot-message';
+            msgDiv.id = 'typingWave';
+            msgDiv.innerHTML = '<div class="bubble"><div class="typing-wave"><span></span><span></span><span></span></div></div>';
+            wrapper.appendChild(msgDiv);
+            chatDiv.appendChild(wrapper);
+            if (!userScrolled) chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+        function hideTyping() { let el = document.getElementById('typingWave'); if (el && el.parentElement) el.parentElement.remove(); }
+        function setLoading(l) { if (l) { sendBtn.classList.add('loading'); sendBtn.disabled = true; } else { sendBtn.classList.remove('loading'); sendBtn.disabled = false; } }
+        function showToast(msg) { let t = document.createElement('div'); t.className = 'copy-toast'; t.innerText = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1500); }
+        function escapeHtml(s) { if (!s) return ''; return s.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
+        
+        if (!API_KEY) {
+            let k = prompt("🔑 Masukkan Groq API Key:", "gsk_...");
+            if (k && k.startsWith("gsk_")) {
+                API_KEY = btoa(k);
+                localStorage.setItem('groq_key_encrypted', API_KEY);
+                addBotMessageWithTyping("✨ Halo! Aku NexusS7. Aku bisa melihat gambar, mencari berita terbaru, dan ngobrol dengan natural. Coba tanya apa saja ya! 😊");
+            }
+        }
+        
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 80) + 'px';
+        });
+        
+        renderMessages();
+        renderChatList();
+        if (limitUntil > Date.now()) updateTimerDisplay();
+    </script>
+</body>
+</html>
